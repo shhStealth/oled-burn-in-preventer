@@ -37,12 +37,12 @@ public interface OledBurnInConfig extends Config
 		keyName = "excludedElements",
 		name = "Excluded elements",
 		description = "Comma-separated overlay names this plugin should never dim, drift or save in layouts.<br>"
-			+ "GammaCalibrationOverlay is 117 HD's brightness calibration box.",
+			+ "Overlays from other plugins are always left alone.",
 		position = 10
 	)
 	default String excludedElements()
 	{
-		return "GammaCalibrationOverlay";
+		return "";
 	}
 
 	@ConfigItem(
@@ -142,7 +142,7 @@ public interface OledBurnInConfig extends Config
 	@ConfigItem(
 		keyName = "dimPercent",
 		name = "Dim UI elements",
-		description = "How much to darken every UI element (game interfaces and plugin overlays). 0 disables.",
+		description = "How much to darken every UI element (chatbox, inventory, minimap, XP tracker...). 0 disables.",
 		section = dimSection,
 		position = 0
 	)

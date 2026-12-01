@@ -24,6 +24,7 @@ import net.runelite.client.config.ConfigManager;
 import net.runelite.client.ui.overlay.Overlay;
 import net.runelite.client.ui.overlay.OverlayManager;
 import net.runelite.client.ui.overlay.OverlayPosition;
+import net.runelite.client.ui.overlay.infobox.InfoBoxOverlay;
 import net.runelite.client.util.Text;
 
 /**
@@ -87,6 +88,10 @@ class LayoutManager
 
 	private final Map<Overlay, DriftState> drift = new IdentityHashMap<>();
 	private int driftIndex;
+	/**
+	 * Canvas size that pinned drift positions were computed for
+	 */
+	private Dimension driftCanvas;
 
 	private final Map<Overlay, Point> pendingTargets = new IdentityHashMap<>();
 	private int pendingFrames;
@@ -163,6 +168,7 @@ class LayoutManager
 	{
 		drift.clear();
 		driftIndex = 0;
+		driftCanvas = null;
 		pendingTargets.clear();
 		load();
 		refreshElements();
@@ -192,7 +198,9 @@ class LayoutManager
 			{
 				tips.add(o);
 			}
-			else if (o.isMovable())
+			// Only touch the game's own interfaces, which the client wraps in overlays of its own.
+			// Never overlays belonging to other plugins, nor infobox overlays, which show other plugins' content.
+			else if (o.isMovable() && o.getPlugin() == null && !(o instanceof InfoBoxOverlay))
 			{
 				movable.add(o);
 			}
@@ -374,6 +382,8 @@ class LayoutManager
 	 */
 	void onBeforeRender()
 	{
+		followCanvasResize();
+
 		if (pendingTargets.isEmpty() || ++pendingFrames < CORRECTION_FIRST_FRAME)
 		{
 			return;
@@ -422,6 +432,10 @@ class LayoutManager
 	void driftStep()
 	{
 		refreshElements();
+		if (driftCanvas == null)
+		{
+			driftCanvas = client.getRealDimensions();
+		}
 		Set<Overlay> current = Collections.newSetFromMap(new IdentityHashMap<>());
 		current.addAll(elements);
 		drift.keySet().retainAll(current);
@@ -522,11 +536,57 @@ class LayoutManager
 
 		drift.clear();
 		driftIndex = 0;
+		driftCanvas = null;
 
 		if (unpinnedAny)
 		{
 			rebuildLayers();
 		}
+	}
+
+	/**
+	 * Pinned elements have absolute positions, unlike elements in their default spot, which follow
+	 * the canvas edges. When the canvas changes size (window resized, RuneLite sidebar opened), move
+	 * pinned elements on the right/bottom half with that edge, as they would have moved unpinned.
+	 */
+	private void followCanvasResize()
+	{
+		if (driftCanvas == null)
+		{
+			return;
+		}
+
+		Dimension canvas = client.getRealDimensions();
+		int dw = canvas.width - driftCanvas.width;
+		int dh = canvas.height - driftCanvas.height;
+		if (dw == 0 && dh == 0)
+		{
+			return;
+		}
+
+		for (Map.Entry<Overlay, DriftState> entry : drift.entrySet())
+		{
+			Overlay o = entry.getKey();
+			DriftState st = entry.getValue();
+			if (!st.pinned || st.lastSet == null || !Objects.equals(o.getPreferredLocation(), st.lastSet))
+			{
+				continue;
+			}
+
+			Rectangle bounds = o.getBounds();
+			int sx = st.base.x + bounds.width / 2 > driftCanvas.width / 2 ? dw : 0;
+			int sy = st.base.y + bounds.height / 2 > driftCanvas.height / 2 ? dh : 0;
+			if (sx == 0 && sy == 0)
+			{
+				continue;
+			}
+
+			st.base = new Point(st.base.x + sx, st.base.y + sy);
+			st.lastSet = new Point(st.lastSet.x + sx, st.lastSet.y + sy);
+			o.setPreferredLocation(st.lastSet);
+		}
+
+		driftCanvas = canvas;
 	}
 
 	private void setActiveSlot(int slot)

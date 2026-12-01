@@ -16,7 +16,6 @@ import javax.inject.Singleton;
 import net.runelite.api.Client;
 import net.runelite.api.FontTypeFace;
 import net.runelite.api.SpritePixels;
-import net.runelite.api.gameval.SpriteID;
 import net.runelite.api.widgets.Widget;
 import net.runelite.api.widgets.WidgetType;
 import net.runelite.client.game.ItemManager;
@@ -233,17 +232,16 @@ class WidgetMasks
 
 		if (w.getContentType() == CONTENT_COMPASS)
 		{
-			// The compass is drawn by the engine from a sprite that resource packs can replace with a bigger
-			// one than its widget. It rotates, so cover the circle it sweeps around the widget's centre.
-			// Not clipped to its layer, as it can be drawn over the minimap frame.
+			// The engine draws the rotating compass sprite cut to a round mask (the widget's own sprite),
+			// centred on the widget. Resource packs can replace that mask with one bigger than the widget,
+			// so use a circle the size of the mask. The mask's pixels don't carry the round shape in their
+			// alpha, so it can't be used as a silhouette directly. Not clipped to its layer, as it can be
+			// drawn over the minimap frame.
 			g.setClip(null);
-			g.fill(new Ellipse2D.Float(b.x, b.y, b.width, b.height));
-			BufferedImage compass = spriteSilhouette(SpriteID.COMPASS, -1);
-			if (compass != null)
-			{
-				int d = (int) Math.ceil(Math.hypot(compass.getWidth(), compass.getHeight()));
-				g.fill(new Ellipse2D.Float(b.x + b.width / 2f - d / 2f, b.y + b.height / 2f - d / 2f, d, d));
-			}
+			BufferedImage mask = w.getSpriteId() >= 0 ? spriteSilhouette(w.getSpriteId(), w.getId()) : null;
+			int mw = mask != null ? Math.max(b.width, mask.getWidth()) : b.width;
+			int mh = mask != null ? Math.max(b.height, mask.getHeight()) : b.height;
+			g.fill(new Ellipse2D.Float(b.x + (b.width - mw) / 2f, b.y + (b.height - mh) / 2f, mw, mh));
 			return;
 		}
 

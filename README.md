@@ -1,11 +1,14 @@
 # OLED Burn-in Preventer
 
 A RuneLite plugin that reduces OLED burn-in from UI elements that sit in the same place for hours
-(chatbox, inventory, minimap, Timers & Buffs, XP tracker, other plugin overlays).
+(chatbox, inventory, minimap, XP tracker).
+
+It only moves and dims the game's own interfaces. Overlays drawn by plugins, including infoboxes such as
+Timers & Buffs, are never touched.
 
 ## Features
 
-- **Layouts.** Arrange your interfaces and overlays (hold <kbd>Alt</kbd> and drag), then save them to one of
+- **Layouts.** Arrange your game interfaces (hold <kbd>Alt</kbd> and drag), then save them to one of
   three slots from the side panel. With two or more saved, the plugin cycles through them on a timer
   (default every 60 minutes). You can also apply a layout by hand.
 - **Drift.** Optionally orbits every element a few pixels around its position (default 4px, one step per
@@ -22,10 +25,9 @@ Game interfaces can only be moved in the resizable modes (Classic or Modern), wh
 
 ## Notes
 
-- **Excluded elements** (settings) lists overlay names the plugin leaves alone entirely. It defaults to
-  `GammaCalibrationOverlay`, 117 HD's brightness calibration box, which reports a size while it draws nothing
-  this plugin can see.
+- **Excluded elements** (settings) lists overlay names the plugin should also leave alone, such as
+  `RESIZABLE_VIEWPORT_CHATBOX_PARENT` to keep the chatbox where it is and undimmed.
 - Layouts match elements by overlay name. Elements that didn't exist when a layout was saved (for example,
-  a plugin enabled afterwards) are left where they are.
+  an interface that wasn't open) are left where they are.
 - Layouts saved at one window size are adjusted when applied at another: elements on the right or bottom
   half keep their distance from that edge.

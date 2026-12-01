@@ -130,7 +130,7 @@ class DimOverlay extends Overlay
 
 		if (!masks.isEmpty())
 		{
-			// don't darken twice where a plugin overlay sits on top of an interface
+			// don't darken twice where a rectangular element sits on top of an interface
 			Area outsideRects = new Area(canvasArea);
 			outsideRects.subtract(rects);
 			graphics.clip(outsideRects);
