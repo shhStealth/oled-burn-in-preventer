@@ -152,7 +152,7 @@ public class OledBurnInPlugin extends Plugin
 			clientThread.invokeLater(layoutManager::resetDrift);
 		}
 		else if ("driftUnmoved".equals(event.getKey()) || "driftRadius".equals(event.getKey())
-			|| "driftExcludeInventory".equals(event.getKey()))
+			|| "driftExcludeInventory".equals(event.getKey()) || "excludedElements".equals(event.getKey()))
 		{
 			// start again from the undrifted positions with the new settings
 			clientThread.invokeLater(layoutManager::resetDrift);

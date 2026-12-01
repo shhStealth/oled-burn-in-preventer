@@ -34,6 +34,18 @@ public interface OledBurnInConfig extends Config
 	String dimSection = "dimming";
 
 	@ConfigItem(
+		keyName = "excludedElements",
+		name = "Excluded elements",
+		description = "Comma-separated overlay names this plugin should never dim, drift or save in layouts.<br>"
+			+ "GammaCalibrationOverlay is 117 HD's brightness calibration box.",
+		position = 10
+	)
+	default String excludedElements()
+	{
+		return "GammaCalibrationOverlay";
+	}
+
+	@ConfigItem(
 		keyName = "cycleLayouts",
 		name = "Cycle layouts",
 		description = "Switch to the next saved layout on a timer. Needs at least two saved layouts.",

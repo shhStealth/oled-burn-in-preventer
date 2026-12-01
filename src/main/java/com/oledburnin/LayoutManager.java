@@ -7,6 +7,7 @@ import java.awt.Point;
 import java.awt.Rectangle;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.List;
@@ -23,6 +24,7 @@ import net.runelite.client.config.ConfigManager;
 import net.runelite.client.ui.overlay.Overlay;
 import net.runelite.client.ui.overlay.OverlayManager;
 import net.runelite.client.ui.overlay.OverlayPosition;
+import net.runelite.client.util.Text;
 
 /**
  * Saves, applies and drifts the positions of every movable overlay. This includes the game's own
@@ -176,11 +178,12 @@ class LayoutManager
 			return false;
 		});
 
+		Set<String> excluded = new HashSet<>(Text.fromCSV(config.excludedElements()));
 		List<Overlay> movable = new ArrayList<>();
 		List<Overlay> tips = new ArrayList<>();
 		for (Overlay o : all)
 		{
-			if (o == self)
+			if (o == self || excluded.contains(o.getName()))
 			{
 				continue;
 			}

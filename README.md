@@ -22,6 +22,9 @@ Game interfaces can only be moved in the resizable modes (Classic or Modern), wh
 
 ## Notes
 
+- **Excluded elements** (settings) lists overlay names the plugin leaves alone entirely. It defaults to
+  `GammaCalibrationOverlay`, 117 HD's brightness calibration box, which reports a size while it draws nothing
+  this plugin can see.
 - Layouts match elements by overlay name. Elements that didn't exist when a layout was saved (for example,
   a plugin enabled afterwards) are left where they are.
 - Layouts saved at one window size are adjusted when applied at another: elements on the right or bottom
