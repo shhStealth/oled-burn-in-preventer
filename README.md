@@ -16,7 +16,7 @@ Timers & Buffs, are never touched.
   pinned while drifting and released when drift is turned off. The inventory is kept still by default so
   items don't move under the mouse (layout cycling still moves it). Drift is never saved to your profile.
 - **Dimming.** Darkens every UI element by a set percentage (default 25%), optionally at full brightness
-  while hovered. Game interfaces are dimmed following their actual shape (sprite transparency, text,
+  while hovered and for a few seconds after (default 10). Game interfaces are dimmed following their actual shape (sprite transparency, text,
   items, the round minimap) rather than their bounding box. Tooltips and the right-click menu are never dimmed.
 - **Idle dimming.** Darkens the whole game screen after a period with no mouse or keyboard input
   (default 60% after 5 minutes).

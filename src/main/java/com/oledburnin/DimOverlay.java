@@ -10,7 +10,9 @@ import java.awt.Shape;
 import java.awt.geom.Area;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 import javax.inject.Inject;
 import net.runelite.api.Client;
 import net.runelite.api.Menu;
@@ -34,6 +36,11 @@ class DimOverlay extends Overlay
 	private final OledBurnInConfig config;
 	private final LayoutManager layoutManager;
 	private final WidgetMasks widgetMasks;
+
+	/**
+	 * When the mouse was last over each element, for "brighten on hover". Only used on the client thread.
+	 */
+	private final Map<Overlay, Long> lastHovered = new IdentityHashMap<>();
 
 	@Inject
 	DimOverlay(OledBurnInPlugin plugin, Client client, OledBurnInConfig config, LayoutManager layoutManager, WidgetMasks widgetMasks)
@@ -101,7 +108,18 @@ class DimOverlay extends Overlay
 		List<Overlay> elements = layoutManager.getElements();
 		widgetMasks.update(elements);
 
-		Point mouse = config.brightenOnHover() ? client.getMouseCanvasPosition() : null;
+		Point mouse = null;
+		long now = System.currentTimeMillis();
+		if (config.brightenOnHover())
+		{
+			mouse = client.getMouseCanvasPosition();
+			long keepMs = config.brightenSeconds() * 1000L;
+			lastHovered.values().removeIf(t -> now - t > keepMs);
+		}
+		else
+		{
+			lastHovered.clear();
+		}
 		Area rects = new Area();
 		List<BufferedImage> masks = new ArrayList<>();
 		List<Rectangle> maskBounds = new ArrayList<>();
@@ -109,9 +127,22 @@ class DimOverlay extends Overlay
 		for (Overlay o : elements)
 		{
 			Rectangle bounds = o.getBounds();
-			if (bounds.isEmpty() || (mouse != null && bounds.contains(mouse.getX(), mouse.getY())))
+			if (bounds.isEmpty())
 			{
 				continue;
+			}
+
+			if (mouse != null)
+			{
+				if (bounds.contains(mouse.getX(), mouse.getY()))
+				{
+					lastHovered.put(o, now);
+				}
+				if (lastHovered.containsKey(o))
+				{
+					// hovered recently: leave it at full brightness
+					continue;
+				}
 			}
 
 			BufferedImage mask = widgetMasks.getMask(o.getName());

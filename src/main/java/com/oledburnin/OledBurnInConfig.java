@@ -163,12 +163,26 @@ public interface OledBurnInConfig extends Config
 		return false;
 	}
 
+	@Range(max = 300)
+	@Units(Units.SECONDS)
+	@ConfigItem(
+		keyName = "brightenSeconds",
+		name = "Stay bright for",
+		description = "How long an element stays at full brightness after the mouse leaves it. 0 dims it again straight away.",
+		section = dimSection,
+		position = 2
+	)
+	default int brightenSeconds()
+	{
+		return 10;
+	}
+
 	@ConfigItem(
 		keyName = "idleDimEnabled",
 		name = "Dim screen when idle",
 		description = "Darken the whole game screen after a period without mouse or keyboard input",
 		section = dimSection,
-		position = 2
+		position = 3
 	)
 	default boolean idleDimEnabled()
 	{
@@ -182,7 +196,7 @@ public interface OledBurnInConfig extends Config
 		name = "Idle after",
 		description = "Minutes without input before the screen is dimmed",
 		section = dimSection,
-		position = 3
+		position = 4
 	)
 	default int idleMinutes()
 	{
@@ -196,7 +210,7 @@ public interface OledBurnInConfig extends Config
 		name = "Idle dim amount",
 		description = "How much to darken the whole screen while idle",
 		section = dimSection,
-		position = 4
+		position = 5
 	)
 	default int idleDimPercent()
 	{
