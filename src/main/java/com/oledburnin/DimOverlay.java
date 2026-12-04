@@ -25,7 +25,7 @@ import net.runelite.client.ui.overlay.OverlayPosition;
  * Darkens every UI element, or the whole screen while idle.
  * <p>
  * Game interfaces are darkened through a mask of the pixels they draw (see {@link WidgetMasks});
- * other overlays are darkened over their bounds.
+ * an interface without a mask yet is darkened over its bounds.
  */
 class DimOverlay extends Overlay
 {

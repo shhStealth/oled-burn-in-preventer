@@ -24,12 +24,11 @@ import net.runelite.client.config.ConfigManager;
 import net.runelite.client.ui.overlay.Overlay;
 import net.runelite.client.ui.overlay.OverlayManager;
 import net.runelite.client.ui.overlay.OverlayPosition;
-import net.runelite.client.ui.overlay.infobox.InfoBoxOverlay;
 import net.runelite.client.util.Text;
 
 /**
- * Saves, applies and drifts the positions of every movable overlay. This includes the game's own
- * interfaces (chatbox, inventory, minimap...), which RuneLite exposes as movable overlays in resizable mode.
+ * Saves, applies and drifts the positions of the game's main interfaces (chatbox, inventory, minimap...),
+ * which RuneLite exposes as movable overlays in resizable mode.
  * <p>
  * All methods must be called on the client thread.
  * <p>
@@ -75,7 +74,7 @@ class LayoutManager
 	private Overlay self;
 
 	/**
-	 * Movable overlays (UI elements), refreshed every game tick
+	 * Overlays of the game interfaces this plugin handles, refreshed every game tick
 	 */
 	@Getter
 	private List<Overlay> elements = Collections.emptyList();
@@ -198,9 +197,10 @@ class LayoutManager
 			{
 				tips.add(o);
 			}
-			// Only touch the game's own interfaces, which the client wraps in overlays of its own.
-			// Never overlays belonging to other plugins, nor infobox overlays, which show other plugins' content.
-			else if (o.isMovable() && o.getPlugin() == null && !(o instanceof InfoBoxOverlay))
+			// Only touch the game's main interfaces, which the client wraps in overlays of its own.
+			// Never overlays belonging to other plugins: not every plugin sets itself as its overlays' owner,
+			// so match the client's interface overlays by name rather than by a missing owner.
+			else if (o.isMovable() && o.getPlugin() == null && GameInterfaces.ROOTS.containsKey(o.getName()))
 			{
 				movable.add(o);
 			}
