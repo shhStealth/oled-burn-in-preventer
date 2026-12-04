@@ -6,6 +6,7 @@ import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.awt.geom.Ellipse2D;
 import java.awt.image.BufferedImage;
+import java.awt.image.DataBufferInt;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
@@ -13,6 +14,7 @@ import java.util.Map;
 import javax.annotation.Nullable;
 import javax.inject.Inject;
 import javax.inject.Singleton;
+import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Client;
 import net.runelite.api.FontTypeFace;
 import net.runelite.api.SpritePixels;
@@ -34,6 +36,7 @@ import net.runelite.client.util.Text;
  * All methods must be called on the client thread.
  */
 @Singleton
+@Slf4j
 class WidgetMasks
 {
 	private static final long REBUILD_INTERVAL_MS = 200;
@@ -41,6 +44,10 @@ class WidgetMasks
 	// Text line height above the font baseline
 	private static final int TEXT_DESCENT = 4;
 	private static final int MAX_OVERRIDE_CACHE = 1000;
+	// How many builds in a row a mask may be kept while its interface is being rebuilt
+	private static final int MAX_DEFERRED_BUILDS = 8;
+	// A mask losing more than this fraction of its area at once is checked again before it is used
+	private static final double MAX_SUDDEN_LOSS = 0.3;
 	/**
 	 * Margin around each interface's bounds included in its mask. Masks are drawn offset by this amount.
 	 */
@@ -54,6 +61,11 @@ class WidgetMasks
 	private final ItemManager itemManager;
 
 	private final Map<String, BufferedImage> masks = new HashMap<>();
+	// second buffer per mask, painted into and swapped in only when the build is complete
+	private final Map<String, BufferedImage> spares = new HashMap<>();
+	private final Map<String, Integer> deferred = new HashMap<>();
+	private final Map<String, Integer> coverage = new HashMap<>();
+	private final Map<String, Rectangle> maskArea = new HashMap<>();
 	private final Map<Integer, BufferedImage> spriteSilhouettes = new HashMap<>();
 	private final Map<Integer, BufferedImage> itemSilhouettes = new HashMap<>();
 	private final Map<SpritePixels, BufferedImage> overrideSilhouettes = new IdentityHashMap<>();
@@ -79,6 +91,10 @@ class WidgetMasks
 	void clear()
 	{
 		masks.clear();
+		spares.clear();
+		deferred.clear();
+		coverage.clear();
+		maskArea.clear();
 		spriteSilhouettes.clear();
 		itemSilhouettes.clear();
 		overrideSilhouettes.clear();
@@ -93,6 +109,7 @@ class WidgetMasks
 			return;
 		}
 		lastBuild = now;
+		boolean retry = false;
 
 		for (Overlay o : elements)
 		{
@@ -108,6 +125,10 @@ class WidgetMasks
 			if (bounds == null || bounds.isEmpty())
 			{
 				masks.remove(name);
+				spares.remove(name);
+				deferred.remove(name);
+				coverage.remove(name);
+				maskArea.remove(name);
 				continue;
 			}
 
@@ -116,11 +137,10 @@ class WidgetMasks
 			Rectangle area = new Rectangle(bounds.x - PADDING, bounds.y - PADDING,
 				bounds.width + 2 * PADDING, bounds.height + 2 * PADDING);
 
-			BufferedImage mask = masks.get(name);
+			BufferedImage mask = spares.remove(name);
 			if (mask == null || mask.getWidth() != area.width || mask.getHeight() != area.height)
 			{
 				mask = new BufferedImage(area.width, area.height, BufferedImage.TYPE_INT_ARGB);
-				masks.put(name, mask);
 			}
 
 			Graphics2D g = mask.createGraphics();
@@ -132,6 +152,41 @@ class WidgetMasks
 			g.translate(-area.x, -area.y);
 			paint(g, root, area, true);
 			g.dispose();
+
+			// While the game rebuilds an interface (e.g. the chatbox background when the bank opens), its new
+			// widgets can be unpositioned or unsized for a frame or two. A mask built then would be missing them
+			// and flash bright, so if the mask suddenly lost much of its area while the interface stayed put,
+			// keep the previous mask and check again over the next frames.
+			BufferedImage previous = masks.get(name);
+			int covered = countCovered(mask);
+			Integer before = coverage.get(name);
+			boolean suddenLoss = before != null && area.equals(maskArea.get(name)) && covered < before * (1 - MAX_SUDDEN_LOSS);
+			int tries = deferred.getOrDefault(name, 0);
+			if (suddenLoss && previous != null && tries < MAX_DEFERRED_BUILDS)
+			{
+				deferred.put(name, tries + 1);
+				spares.put(name, mask);
+				retry = true;
+				continue;
+			}
+
+			if (suddenLoss)
+			{
+				log.debug("{} mask lost area for {} builds, using it (coverage {} -> {})", name, tries, before, covered);
+			}
+			deferred.remove(name);
+			coverage.put(name, covered);
+			maskArea.put(name, area);
+			masks.put(name, mask);
+			if (previous != null)
+			{
+				spares.put(name, previous);
+			}
+		}
+
+		if (retry)
+		{
+			lastBuild = 0;
 		}
 	}
 
@@ -187,6 +242,19 @@ class WidgetMasks
 		paintAll(g, w.getStaticChildren(), clip);
 		paintAll(g, w.getDynamicChildren(), clip);
 		paintAll(g, w.getNestedChildren(), clip);
+	}
+
+	private static int countCovered(BufferedImage mask)
+	{
+		int covered = 0;
+		for (int p : ((DataBufferInt) mask.getRaster().getDataBuffer()).getData())
+		{
+			if (p != 0)
+			{
+				covered++;
+			}
+		}
+		return covered;
 	}
 
 	private void paintAll(Graphics2D g, Widget[] children, Rectangle clip)
